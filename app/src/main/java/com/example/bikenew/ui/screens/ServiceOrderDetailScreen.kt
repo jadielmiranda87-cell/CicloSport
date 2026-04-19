@@ -54,6 +54,17 @@ fun ServiceOrderDetailScreen(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(text = "Descrição: ${order.description}", style = MaterialTheme.typography.bodyLarge)
                         Text(text = "Status: ${order.status}", style = MaterialTheme.typography.bodyMedium)
+                        
+                        if (order.isQuote) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(
+                                onClick = { viewModel.approveQuote(order) },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                            ) {
+                                Text("Aprovar Orçamento e Gerar OS")
+                            }
+                        }
                     }
                 }
             }
