@@ -61,7 +61,7 @@ data class Client(
 )
 
 @Entity(
-    tableName = "bikes",
+    tableName = "service_orders",
     foreignKeys = [
         ForeignKey(
             entity = Client::class,
@@ -71,29 +71,9 @@ data class Client(
         )
     ]
 )
-data class Bike(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val clientId: Long,
-    val brand: String,
-    val model: String,
-    val color: String,
-    val frameNumber: String? = null
-)
-
-@Entity(
-    tableName = "service_orders",
-    foreignKeys = [
-        ForeignKey(
-            entity = Bike::class,
-            parentColumns = ["id"],
-            childColumns = ["bikeId"],
-            onDelete = ForeignKey.CASCADE
-        )
-    ]
-)
 data class ServiceOrder(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val bikeId: Long,
+    val clientId: Long,
     val description: String,
     val status: String, // QUOTE, APPROVED, IN_PROGRESS, COMPLETED, CANCELLED
     val price: Double,

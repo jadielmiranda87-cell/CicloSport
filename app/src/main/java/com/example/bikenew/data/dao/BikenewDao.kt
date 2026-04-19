@@ -18,25 +18,11 @@ interface BikenewDao {
     @Delete
     suspend fun deleteClient(client: Client)
 
-    // Bikes
-    @Query("SELECT * FROM bikes WHERE clientId = :clientId")
-    fun getBikesForClient(clientId: Long): Flow<List<Bike>>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertBike(bike: Bike): Long
-
-    @Delete
-    suspend fun deleteBike(bike: Bike)
-
     // Service Orders
     @Query("SELECT * FROM service_orders ORDER BY date DESC")
     fun getAllServiceOrders(): Flow<List<ServiceOrder>>
 
-    @Query("""
-        SELECT * FROM service_orders 
-        INNER JOIN bikes ON service_orders.bikeId = bikes.id 
-        WHERE bikes.clientId = :clientId
-    """)
+    @Query("SELECT * FROM service_orders WHERE clientId = :clientId")
     fun getServiceOrdersForClient(clientId: Long): Flow<List<ServiceOrder>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

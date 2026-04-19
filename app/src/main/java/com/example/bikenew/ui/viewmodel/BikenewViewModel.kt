@@ -128,19 +128,13 @@ class BikenewViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun insertBike(clientId: Long, brand: String, model: String, color: String, frameNumber: String?) {
-        viewModelScope.launch {
-            repository.insertBike(Bike(clientId = clientId, brand = brand, model = model, color = color, frameNumber = frameNumber))
-        }
-    }
+    fun getServiceOrdersForClient(clientId: Long) = repository.getServiceOrdersForClient(clientId)
 
-    fun getBikesForClient(clientId: Long) = repository.getBikesForClient(clientId)
-
-    fun insertServiceOrder(bikeId: Long, description: String, price: Double, isQuote: Boolean = true) {
+    fun insertServiceOrder(clientId: Long, description: String, price: Double, isQuote: Boolean = true) {
         viewModelScope.launch {
             repository.insertServiceOrder(
                 ServiceOrder(
-                    bikeId = bikeId,
+                    clientId = clientId,
                     description = description,
                     status = if (isQuote) "QUOTE" else "PENDING",
                     price = price,

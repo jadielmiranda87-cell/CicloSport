@@ -11,8 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.bikenew.data.entities.Bike
 import com.example.bikenew.data.entities.Client
+import com.example.bikenew.data.entities.ServiceOrder
 import com.example.bikenew.ui.viewmodel.BikenewViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -24,9 +24,8 @@ fun ClientDetailScreen(
 ) {
     val clients by viewModel.allClients.collectAsState()
     val client = clients.find { it.id == clientId }
-    val bikes by viewModel.getBikesForClient(clientId).collectAsState(initial = emptyList())
-    var showAddBikeDialog by remember { mutableStateOf(false) }
-    var selectedBikeForOS by remember { mutableStateOf<Bike?>(null) }
+    val orders by viewModel.getServiceOrdersForClient(clientId).collectAsState(initial = emptyList())
+    var showAddOSDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -40,8 +39,8 @@ fun ClientDetailScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddBikeDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Adicionar Bicicleta")
+            FloatingActionButton(onClick = { showAddOSDialog = true }) {
+                Icon(Icons.Default.Add, contentDescription = "Novo Orçamento")
             }
         }
     ) { padding ->
@@ -61,44 +60,30 @@ fun ClientDetailScreen(
             }
 
             Text(
-                text = "Bicicletas",
+                text = "Histórico de Serviços/Orçamentos",
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.padding(16.dp)
             )
 
-            if (bikes.isEmpty()) {
+            if (orders.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    Text(text = "Nenhuma bicicleta cadastrada.")
+                    Text(text = "Nenhum serviço registrado.")
                 }
             } else {
                 LazyColumn {
-                    items(bikes) { bike ->
-                        BikeItem(
-                            bike = bike,
-                            onCreateOS = { selectedBikeForOS = bike }
-                        )
+                    items(orders) { order ->
+                        ServiceOrderItemMini(order)
                     }
                 }
             }
         }
 
-        if (showAddBikeDialog) {
-            AddBikeDialog(
-                onDismiss = { showAddBikeDialog = false },
-                onConfirm = { brand, model, color, frame ->
-                    viewModel.insertBike(clientId, brand, model, color, frame)
-                    showAddBikeDialog = false
-                }
-            )
-        }
-
-        if (selectedBikeForOS != null) {
+        if (showAddOSDialog) {
             AddServiceOrderDialog(
-                bike = selectedBikeForOS!!,
-                onDismiss = { selectedBikeForOS = null },
+                onDismiss = { showAddOSDialog = false },
                 onConfirm = { description, price ->
-                    viewModel.insertServiceOrder(selectedBikeForOS!!.id, description, price)
-                    selectedBikeForOS = null
+                    viewModel.insertServiceOrder(clientId, description, price)
+                    showAddOSDialog = false
                 }
             )
         }
@@ -106,7 +91,7 @@ fun ClientDetailScreen(
 }
 
 @Composable
-fun BikeItem(bike: Bike, onCreateOS: () -> Unit) {
+fun ServiceOrderItemMini(order: ServiceOrder) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -114,31 +99,23 @@ fun BikeItem(bike: Bike, onCreateOS: () -> Unit) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text(text = "${bike.brand} ${bike.model}", style = MaterialTheme.typography.titleLarge)
-                    Text(text = "Cor: ${bike.color}", style = MaterialTheme.typography.bodyMedium)
-                }
-                Button(onClick = onCreateOS) {
-                    Text("Nova OS")
-                }
+                Text(text = "OS #${order.id}", style = MaterialTheme.typography.titleMedium)
+                StatusBadge(order.status)
             }
-            bike.frameNumber?.let {
-                if (it.isNotBlank()) {
-                    Text(text = "Nº Quadro: $it", style = MaterialTheme.typography.bodySmall)
-                }
-            }
+            Text(text = order.description, style = MaterialTheme.typography.bodyMedium)
+            Text(text = "R$ ${String.format("%.2f", order.price)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
 
 @Composable
-fun AddServiceOrderDialog(bike: Bike, onDismiss: () -> Unit, onConfirm: (String, Double) -> Unit) {
+fun AddServiceOrderDialog(onDismiss: () -> Unit, onConfirm: (String, Double) -> Unit) {
     var description by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nova OS para ${bike.model}") },
+        title = { Text("Novo Orçamento") },
         text = {
             Column {
                 TextField(
@@ -166,44 +143,7 @@ fun AddServiceOrderDialog(bike: Bike, onDismiss: () -> Unit, onConfirm: (String,
                 },
                 enabled = description.isNotBlank()
             ) {
-                Text("Gerar Ordem")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
-        }
-    )
-}
-
-@Composable
-fun AddBikeDialog(onDismiss: () -> Unit, onConfirm: (String, String, String, String?) -> Unit) {
-    var brand by remember { mutableStateOf("") }
-    var model by remember { mutableStateOf("") }
-    var color by remember { mutableStateOf("") }
-    var frame by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Nova Bicicleta") },
-        text = {
-            Column {
-                TextField(value = brand, onValueChange = { brand = it }, label = { Text("Marca (ex: Caloi)") })
-                Spacer(modifier = Modifier.height(8.dp))
-                TextField(value = model, onValueChange = { model = it }, label = { Text("Modelo (ex: Elite)") })
-                Spacer(modifier = Modifier.height(8.dp))
-                TextField(value = color, onValueChange = { color = it }, label = { Text("Cor") })
-                Spacer(modifier = Modifier.height(8.dp))
-                TextField(value = frame, onValueChange = { frame = it }, label = { Text("Nº Quadro (opcional)") })
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { if (brand.isNotBlank() && model.isNotBlank()) onConfirm(brand, model, color, frame) },
-                enabled = brand.isNotBlank() && model.isNotBlank()
-            ) {
-                Text("Salvar")
+                Text("Criar Orçamento")
             }
         },
         dismissButton = {

@@ -13,10 +13,6 @@ class BikenewRepository(private val dao: BikenewDao) {
     suspend fun insertClient(client: Client) = dao.insertClient(client)
     suspend fun deleteClient(client: Client) = dao.deleteClient(client)
 
-    fun getBikesForClient(clientId: Long): Flow<List<Bike>> = dao.getBikesForClient(clientId)
-    suspend fun insertBike(bike: Bike) = dao.insertBike(bike)
-    suspend fun deleteBike(bike: Bike) = dao.deleteBike(bike)
-
     fun getServiceOrdersForClient(clientId: Long): Flow<List<ServiceOrder>> = dao.getServiceOrdersForClient(clientId)
     suspend fun insertServiceOrder(serviceOrder: ServiceOrder) = dao.insertServiceOrder(serviceOrder)
     suspend fun updateServiceOrder(serviceOrder: ServiceOrder) = dao.updateServiceOrder(serviceOrder)
