@@ -15,11 +15,15 @@ import java.util.*
 @Composable
 fun ServiceOrderListScreen(viewModel: BikenewViewModel, onOrderClick: (ServiceOrder) -> Unit) {
     val orders by viewModel.allServiceOrders.collectAsState()
+    var selectedTypeFilter by remember { mutableStateOf("OS") } // "OS" ou "QUOTE"
     var selectedStatusFilter by remember { mutableStateOf("ALL") }
 
-    val filteredOrders = remember(orders, selectedStatusFilter) {
-        if (selectedStatusFilter == "ALL") orders
-        else orders.filter { it.status == selectedStatusFilter }
+    val filteredOrders = remember(orders, selectedTypeFilter, selectedStatusFilter) {
+        orders.filter { 
+            val matchType = if (selectedTypeFilter == "OS") !it.isQuote else it.isQuote
+            val matchStatus = if (selectedStatusFilter == "ALL") true else it.status == selectedStatusFilter
+            matchType && matchStatus
+        }
     }
 
     val totalRevenue = remember(filteredOrders) {
@@ -28,15 +32,25 @@ fun ServiceOrderListScreen(viewModel: BikenewViewModel, onOrderClick: (ServiceOr
 
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "Ordens de Serviço",
+            text = if (selectedTypeFilter == "OS") "Ordens de Serviço" else "Orçamentos",
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(16.dp)
         )
 
+        // Filtro de Tipo (OS ou Orçamento)
+        TabRow(selectedTabIndex = if (selectedTypeFilter == "OS") 0 else 1) {
+            Tab(selected = selectedTypeFilter == "OS", onClick = { selectedTypeFilter = "OS"; selectedStatusFilter = "ALL" }) {
+                Text("Ordens de Serviço", modifier = Modifier.padding(16.dp))
+            }
+            Tab(selected = selectedTypeFilter == "QUOTE", onClick = { selectedTypeFilter = "QUOTE"; selectedStatusFilter = "ALL" }) {
+                Text("Orçamentos", modifier = Modifier.padding(16.dp))
+            }
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilterChip(
@@ -44,17 +58,26 @@ fun ServiceOrderListScreen(viewModel: BikenewViewModel, onOrderClick: (ServiceOr
                 onClick = { selectedStatusFilter = "ALL" },
                 label = { Text("Tudo") }
             )
-            FilterChip(
-                selected = selectedStatusFilter == "PENDING",
-                onClick = { selectedStatusFilter = "PENDING" },
-                label = { Text("Pendentes") }
-            )
-            FilterChip(
-                selected = selectedStatusFilter == "COMPLETED",
-                onClick = { selectedStatusFilter = "COMPLETED" },
-                label = { Text("Concluídas") }
-            )
+            if (selectedTypeFilter == "OS") {
+                FilterChip(
+                    selected = selectedStatusFilter == "PENDING",
+                    onClick = { selectedStatusFilter = "PENDING" },
+                    label = { Text("Pendentes") }
+                )
+                FilterChip(
+                    selected = selectedStatusFilter == "COMPLETED",
+                    onClick = { selectedStatusFilter = "COMPLETED" },
+                    label = { Text("Concluídas") }
+                )
+            } else {
+                FilterChip(
+                    selected = selectedStatusFilter == "QUOTE",
+                    onClick = { selectedStatusFilter = "QUOTE" },
+                    label = { Text("Em Aberto") }
+                )
+            }
         }
+// ... rest of Column content ...
 
         Card(
             modifier = Modifier
@@ -148,9 +171,11 @@ fun ServiceOrderItem(order: ServiceOrder, onStatusChange: (String) -> Unit, onCl
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatusBadge(status: String) {
     val color = when (status) {
+        "QUOTE" -> MaterialTheme.colorScheme.tertiary
         "PENDING" -> MaterialTheme.colorScheme.error
         "IN_PROGRESS" -> MaterialTheme.colorScheme.secondary
         "COMPLETED" -> MaterialTheme.colorScheme.primary
@@ -158,6 +183,7 @@ fun StatusBadge(status: String) {
     }
     
     val text = when (status) {
+        "QUOTE" -> "Orçamento"
         "PENDING" -> "Pendente"
         "IN_PROGRESS" -> "Em Andamento"
         "COMPLETED" -> "Concluído"

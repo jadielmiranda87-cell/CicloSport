@@ -136,16 +136,23 @@ class BikenewViewModel(application: Application) : AndroidViewModel(application)
 
     fun getBikesForClient(clientId: Long) = repository.getBikesForClient(clientId)
 
-    fun insertServiceOrder(bikeId: Long, description: String, price: Double) {
+    fun insertServiceOrder(bikeId: Long, description: String, price: Double, isQuote: Boolean = true) {
         viewModelScope.launch {
             repository.insertServiceOrder(
                 ServiceOrder(
                     bikeId = bikeId,
                     description = description,
-                    status = "PENDING",
-                    price = price
+                    status = if (isQuote) "QUOTE" else "PENDING",
+                    price = price,
+                    isQuote = isQuote
                 )
             )
+        }
+    }
+
+    fun approveQuote(serviceOrder: ServiceOrder) {
+        viewModelScope.launch {
+            repository.updateServiceOrder(serviceOrder.copy(status = "PENDING", isQuote = false))
         }
     }
 
